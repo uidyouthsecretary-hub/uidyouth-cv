@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UID Gençlik Kolları – Özgeçmiş Formu</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="waves" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="none">
+    <path d="M1000 0 C1120 60 1180 180 1280 250 C1350 300 1400 310 1440 312 L1440 0 Z" fill="#E3EFF1"/>
+    <path d="M0 820 C300 800 640 760 940 720 C1150 692 1320 676 1440 672 L1440 900 L0 900 Z" fill="#4A9BA0" opacity=".9"/>
+    <path d="M0 870 C340 856 700 820 1000 784 C1200 762 1340 752 1440 750 L1440 900 L0 900 Z" fill="#1F4268"/>
+  </svg>
+</div>
+
+<main class="wrap">
+  <div class="paper">
+    <header class="head">
+      <div>
+        <img class="logo" src="assets/logo.png" alt="UID Youth">
+        <h1>Özgeçmiş</h1>
+        <div class="sub">Gençlik Kolları · Üye Bilgi Formu</div>
+      </div>
+      <div class="steps" id="steps" aria-label="Form adımları">
+        <span class="on" id="st1">1 · Kişisel, eğitim, meslek</span>
+        <span id="st2">2 · Diller, sağlık, siyaset</span>
+      </div>
+    </header>
+
+    <div id="cfgWarn" class="notice" hidden>Form henüz yapılandırılmadı: config.js dosyasına Firebase bilgilerini yazın.</div>
+    <form id="form" novalidate onsubmit="return false"></form>
+
+    <div class="done" id="done" hidden>
+      <div class="tick"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2E8086" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2>Teşekkürler, bilgileriniz kaydedildi</h2>
+      <p>Özgeçmişiniz UID Gençlik Kolları'na ulaştı. Bir değişiklik gerekirse sorumlu kişiyle iletişime geçin.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button type="button" class="btn teal" id="myPdf">CV'mi PDF olarak indir</button>
+        <button type="button" class="btn ghost" id="again">Yeni form doldur</button>
+      </div>
+      <p class="hint" style="margin-top:14px">PDF'yi şimdi indirin: sayfa yenilendiğinde veya kapatıldığında form sıfırlanır.</p>
+    </div>
+  </div>
+  <p class="foot">Yıldızlı (*) tüm alanlar zorunludur. Bilgileriniz yalnızca UID Gençlik Kolları tarafından görülür.</p>
+</main>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="assets/form.js"></script>
+<script src="assets/pdf.js"></script>
+<script>
+{
+  const cfg = window.FIREBASE_CONFIG || {};
+  const configured = cfg.apiKey && !/BURAYA/.test(cfg.apiKey) && cfg.projectId && !/PROJE-ID/.test(cfg.projectId);
+  let db = null;
+  if (configured && window.firebase) {
+    firebase.initializeApp(cfg);
+    db = firebase.firestore();
+  }
+  if (!configured) document.getElementById('cfgWarn').hidden = false;
+  const toDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+
+  const formEl = document.getElementById('form');
+  const api = window.CVForm.mount(formEl, {
+    mode: 'apply',
+    onStep: (n) => {
+      document.getElementById('st1').classList.toggle('on', n === 1);
+      document.getElementById('st2').classList.toggle('on', n === 2);
+    },
+    onSubmit: async (data, photoBlob, btn, honeypot) => {
+      if (honeypot) { finish(null, null); return; }
+      if (!db) { api.showError('Form şu anda kayıt alamıyor (yapılandırma eksik). Lütfen sorumlu kişiye haber verin.'); return; }
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = 'Kaydediliyor…';
+      try {
+        const photo = await toDataUrl(photoBlob);
+        const now = firebase.firestore.FieldValue.serverTimestamp();
+        await db.collection('cvs').add({ data: data, photo: photo, createdAt: now, updatedAt: now });
+        finish(data, photoBlob);
+      } catch (err) {
+        console.error(err);
+        api.showError('Kayıt sırasında bir sorun oldu. İnternet bağlantınızı kontrol edip "Kaydet ve gönder"e tekrar basın.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    }
+  });
+
+  let saved = null;
+  function finish(data, blob) {
+    saved = data ? { data: data, blob: blob, at: new Date().toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) } : null;
+    document.getElementById('myPdf').hidden = !saved;
+    formEl.hidden = true;
+    document.getElementById('steps').hidden = true;
+    document.getElementById('done').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.getElementById('again').addEventListener('click', () => location.reload());
+  document.getElementById('myPdf').addEventListener('click', async (e) => {
+    if (!saved) return;
+    const btn = e.currentTarget, old = btn.textContent;
+    btn.disabled = true; btn.textContent = 'PDF hazırlanıyor…';
+    const url = saved.blob ? URL.createObjectURL(saved.blob) : null;
+    try {
+      await window.CVPdf.download(saved.data, { photoUrl: url, savedAt: saved.at });
+    } catch (err) {
+      console.error(err);
+      btn.textContent = 'PDF oluşturulamadı, tekrar deneyin';
+      setTimeout(() => { btn.textContent = old; }, 3000);
+      return;
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      btn.disabled = false;
+    }
+    btn.textContent = old;
+  });
+}
+</script>
+</body>
+</html>

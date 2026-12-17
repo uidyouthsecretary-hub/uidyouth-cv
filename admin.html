@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UID Gençlik Kolları – Gelen CV'ler</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<main class="wrap" style="max-width:1000px">
+  <div class="paper">
+    <header class="head">
+      <div>
+        <img class="logo" src="assets/logo.png" alt="UID Youth">
+        <h1>Gelen CV'ler</h1>
+        <div class="sub">Yönetim paneli</div>
+      </div>
+      <button type="button" class="btn ghost sm" id="logout" hidden>Çıkış yap</button>
+    </header>
+
+    <div id="cfgWarn" class="notice" hidden>config.js dosyasına Firebase bilgilerini yazın.</div>
+
+    <!-- Giriş -->
+    <section id="login" hidden>
+      <form id="loginForm" class="grid" style="max-width:520px" novalidate>
+        <div class="f span2"><label for="lEmail">E-posta</label><input type="email" id="lEmail" autocomplete="username" required></div>
+        <div class="f span2"><label for="lPass">Şifre</label><input type="password" id="lPass" autocomplete="current-password" required style="width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px"></div>
+        <div class="span2"><button class="btn" type="submit" id="lBtn">Giriş yap</button></div>
+        <div class="err span2" id="lErr" role="alert" style="display:block"></div>
+      </form>
+    </section>
+
+    <!-- Liste -->
+    <section id="listView" hidden>
+      <div class="bar">
+        <h2 id="count">CV'ler</h2>
+        <div class="tools">
+          <input type="text" id="q" placeholder="İsim, memleket veya şehir ara" aria-label="Ara">
+          <button type="button" class="btn ghost sm" id="refresh">Yenile</button>
+        </div>
+      </div>
+      <div id="listBox"></div>
+    </section>
+
+    <!-- Düzenleme -->
+    <section id="editView" hidden>
+      <div class="bar">
+        <button type="button" class="btn ghost sm" id="backList">← Listeye dön</button>
+        <div class="tools">
+          <button type="button" class="btn ghost sm" id="pdfOne">PDF indir</button>
+          <button type="button" class="btn sm" id="saveOne">Değişiklikleri kaydet</button>
+        </div>
+      </div>
+      <p class="meta" id="editMeta"></p>
+      <form id="editForm" novalidate onsubmit="return false"></form>
+      <div class="actions"><button type="button" class="btn danger sm" id="delOne">Bu CV'yi sil</button><button type="button" class="btn" id="saveOne2">Değişiklikleri kaydet</button></div>
+    </section>
+  </div>
+</main>
+
+<div class="dialog" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="card"><h3 id="dlgT">CV silinsin mi?</h3><p id="dlgP">Bu işlem geri alınamaz.</p>
+  <div class="row"><button type="button" class="btn ghost" id="dlgNo">Vazgeç</button><button type="button" class="btn danger" id="dlgYes">Sil</button></div></div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="assets/form.js"></script>
+<script src="assets/pdf.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// UID Gençlik Kolları – CV formu erişim kuralları
+// Firebase Console → Firestore Database → Rules (Kurallar) sekmesine bu dosyanın tamamını yapıştırıp "Publish" (Yayınla) deyin.
+// ÖNCE aşağıdaki ADMIN-UID-BURAYA yazısını kendi kullanıcı UID'nizle değiştirin
+// (Authentication → Users listesindeki "User UID" sütunu).
+// Birden fazla yönetici için: ['UID1', 'UID2']
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in ['ADMIN-UID-BURAYA'];
+    }
+
+    function validNew() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['data', 'photo', 'createdAt', 'updatedAt'])
+        && d.data is map
+        && d.data.adSoyad is string && d.data.adSoyad.size() > 2
+        && d.photo is string && d.photo.matches('^data:image/jpeg;base64,.*') && d.photo.size() < 700000
+        && d.createdAt == request.time
+        && d.updatedAt == request.time;
+    }
+
+    match /cvs/{cvId} {
+      // Herkes yeni CV gönderebilir ama hiçbir CV'yi okuyamaz veya değiştiremez
+      allow create: if validNew();
+      // Sadece yönetici okur, düzenler, siler
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Diğer her şey kapalı
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
